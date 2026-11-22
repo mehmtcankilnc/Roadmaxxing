@@ -11,6 +11,9 @@ import app.roadmaxxing.platform.TrackingPlatform
 import app.roadmaxxing.ui.account.AccountCard
 import app.roadmaxxing.platform.rememberPermissionStates
 import app.roadmaxxing.resources.legal_card_title
+import app.roadmaxxing.resources.powersave_open_settings
+import app.roadmaxxing.resources.powersave_row_hint
+import app.roadmaxxing.resources.powersave_row_title
 import app.roadmaxxing.resources.permission_approximate
 import app.roadmaxxing.resources.permission_approximate_hint
 import app.roadmaxxing.resources.permission_blocked_hint
@@ -89,8 +92,10 @@ fun ProfileTab(state: MainUiState, onIntent: (MainIntent) -> Unit, onRequestPerm
     var showSettings by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TabTitle(stringResource(Res.string.tab_profile))
+        app.roadmaxxing.ui.components.PowerSaveCard()
         AccountCard(isDebugBuild = state.isDebugBuild)
         PermissionsCard(onRequestPermission)
+        BatteryCard()
         RecordingCard(state, onIntent)
         SettingsCard { showSettings = true }
         PrivacyZonesCard { showPrivacyZones = true }
@@ -226,6 +231,16 @@ private fun PermissionButton(text: String, enabled: Boolean, onClick: () -> Unit
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ),
     ) { Text(text) }
+}
+
+/** Permanent entry to the system battery settings, whether or not a saver is on. */
+@Composable
+private fun BatteryCard() {
+    val platform = koinInject<TrackingPlatform>()
+    InfoCard(stringResource(Res.string.powersave_row_title)) {
+        SecondaryText(stringResource(Res.string.powersave_row_hint))
+        LegalRow(stringResource(Res.string.powersave_open_settings)) { platform.openBatterySettings() }
+    }
 }
 
 @Composable

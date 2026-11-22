@@ -55,11 +55,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.roadmaxxing.platform.AppPermission
 import app.roadmaxxing.platform.PermissionState
+import app.roadmaxxing.platform.PowerSaveState
+import androidx.compose.runtime.collectAsState
 import app.roadmaxxing.platform.TrackingPlatform
 import app.roadmaxxing.platform.rememberPermissionRequester
 import app.roadmaxxing.platform.rememberPermissionStates
 import app.roadmaxxing.resources.Res
 import app.roadmaxxing.resources.onboarding_allow
+import app.roadmaxxing.resources.powersave_open_settings
+import app.roadmaxxing.resources.onboarding_battery_p3
+import app.roadmaxxing.resources.onboarding_battery_p2
+import app.roadmaxxing.resources.onboarding_battery_p1
+import app.roadmaxxing.resources.onboarding_battery_power_saver_on
+import app.roadmaxxing.resources.onboarding_battery_body
+import app.roadmaxxing.resources.onboarding_battery_title
 import app.roadmaxxing.resources.onboarding_consent_body
 import app.roadmaxxing.resources.onboarding_consent_check_safe
 import app.roadmaxxing.resources.onboarding_consent_check_terms
@@ -128,8 +137,8 @@ private val ExpandedContentWidth = 480.dp
 /** Below this window height the layout drops the picture and scrolls everything, actions included. */
 private val TightHeight = 560.dp
 
-/** Total dots in the progress indicator: two intro screens, consent, permissions, done. */
-private const val STEP_COUNT = 5
+/** Total dots in the progress indicator: two intro screens, consent, permissions, battery, done. */
+private const val STEP_COUNT = 6
 
 /** Onboarding: value intro, safe-driving consent, permission cards, done. Navigation lives in the ViewModel state. */
 @Composable
@@ -175,6 +184,7 @@ fun OnboardingFlow(viewModel: OnboardingViewModel = koinViewModel()) {
                     },
                 ) { ConsentContent(state, onIntent) }
                 OnboardingStep.Permissions -> PermissionsStep(screenClass, illustration, state, onIntent)
+                OnboardingStep.Battery -> BatteryStep(screenClass, illustration, onIntent)
                 OnboardingStep.Done -> StepLayout(
                     screenClass, step.ordinal, showIllustration = false, illustration = illustration,
                     actions = { PrimaryButton(stringResource(Res.string.onboarding_done_button)) { onIntent(OnboardingIntent.Finish) } },
@@ -586,3 +596,46 @@ private fun locationPoints(): List<String> = listOf(
     stringResource(Res.string.onboarding_perm_location_p2),
     stringResource(Res.string.onboarding_perm_location_p3),
 )
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Battery
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Optional step: explains background restrictions and opens battery settings. Never blocks finishing onboarding. */
+@Composable
+private fun BatteryStep(
+    screenClass: ScreenClass,
+    illustration: @Composable (Modifier) -> Unit,
+    onIntent: (OnboardingIntent) -> Unit,
+) {
+    val platform = koinInject<TrackingPlatform>()
+    val powerSave by platform.powerSaveState.collectAsState()
+    StepLayout(
+        screenClass, OnboardingStep.Battery.ordinal, showIllustration = false, illustration = illustration,
+        actions = {
+            PrimaryButton(stringResource(Res.string.powersave_open_settings)) { platform.openBatterySettings() }
+            SecondaryButton(stringResource(Res.string.onboarding_continue)) { onIntent(OnboardingIntent.Next) }
+        },
+    ) {
+        StepTitle(stringResource(Res.string.onboarding_battery_title))
+        StepBody(stringResource(Res.string.onboarding_battery_body))
+        if (powerSave != PowerSaveState.Off) {
+            Text(
+                stringResource(Res.string.onboarding_battery_power_saver_on),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = RoadmaxxingTheme.extraColors.surfaceRaised,
+        ) {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Bullet(stringResource(Res.string.onboarding_battery_p1))
+                Bullet(stringResource(Res.string.onboarding_battery_p2))
+                Bullet(stringResource(Res.string.onboarding_battery_p3))
+            }
+        }
+    }
+}

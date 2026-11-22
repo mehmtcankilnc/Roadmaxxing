@@ -79,4 +79,21 @@
     <string name="summary_save_error">The card could not be saved to your gallery.</string>
     <string name="summary_save_permission">Allow storage access to save the card to your gallery.</string>
     <string name="summary_safe_note">Drive safe. Roadmaxxing is about the roads you explore, not how fast you go.</string>
+    <!-- package C -->
+    <string name="powersave_restricted_title">Battery saver is limiting GPS</string>
+    <string name="powersave_restricted_body">Battery saver turns GPS off when the screen is off, so drives will have gaps or be missed. Turn it off or let Roadmaxxing run unrestricted.</string>
+    <string name="powersave_on_title">Battery saver is on</string>
+    <string name="powersave_on_body">Recording may be less reliable in the background. Letting Roadmaxxing run unrestricted helps.</string>
+    <string name="powersave_open_settings">Open battery settings</string>
+    <string name="powersave_row_title">Battery settings</string>
+    <string name="powersave_row_hint">Let Roadmaxxing keep recording in the background without battery limits.</string>
+    <string name="powersave_dismiss">Dismiss</string>
+    <string name="onboarding_battery_title">Keep recording in the background</string>
+    <string name="onboarding_battery_body">Some phones stop apps in the background to save battery, and a drive can be recorded with gaps or missed entirely.</string>
+    <string name="onboarding_battery_power_saver_on">Battery saver is on right now. It can turn GPS off when the screen is off.</string>
+    <string name="onboarding_battery_p1">Open battery settings and set Roadmaxxing to "Unrestricted" or "Don't optimize".</string>
+    <string name="onboarding_battery_p2">Keep Roadmaxxing out of any "sleeping apps" or "deep sleeping apps" list.</string>
+    <string name="onboarding_battery_p3">You can skip this and change it later in Profile.</string>
+    <!-- package A -->
+    <string name="notification_battery_saver_warning">Battery saver is on — the drive may be recorded with gaps.</string>
 </resources>

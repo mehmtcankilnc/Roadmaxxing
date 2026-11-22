@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class OnboardingStep { Intro1, Intro2, Consent, Permissions, Done }
+enum class OnboardingStep { Intro1, Intro2, Consent, Permissions, Battery, Done }
 
 data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.Intro1,
@@ -81,7 +81,7 @@ class OnboardingViewModel(
                 if (intent.permission in it.skippedPermissions) it else it.copy(skippedPermissions = it.skippedPermissions + intent.permission)
             }
             OnboardingIntent.PermissionsExhausted -> _state.update {
-                if (it.step == OnboardingStep.Permissions) it.copy(step = OnboardingStep.Done) else it
+                if (it.step == OnboardingStep.Permissions) it.copy(step = OnboardingStep.Battery) else it
             }
             OnboardingIntent.Finish -> repository.markCompleted()
         }
@@ -97,7 +97,8 @@ class OnboardingViewModel(
                 repository.recordConsent(acceptedAtEpochMillis = clock())
                 _state.update { it.copy(step = OnboardingStep.Permissions) }
             }
-            OnboardingStep.Permissions -> _state.update { it.copy(step = OnboardingStep.Done) }
+            OnboardingStep.Permissions -> _state.update { it.copy(step = OnboardingStep.Battery) }
+            OnboardingStep.Battery -> _state.update { it.copy(step = OnboardingStep.Done) }
             OnboardingStep.Done -> Unit
         }
     }
@@ -110,7 +111,8 @@ class OnboardingViewModel(
                 s.step == OnboardingStep.Intro2 -> s.copy(step = OnboardingStep.Intro1)
                 s.step == OnboardingStep.Consent -> s.copy(step = OnboardingStep.Intro2)
                 // Step back through the postponed cards first, then to the consent screen.
-                s.step == OnboardingStep.Permissions || s.step == OnboardingStep.Done ->
+                s.step == OnboardingStep.Done -> s.copy(step = OnboardingStep.Battery)
+                s.step == OnboardingStep.Permissions || s.step == OnboardingStep.Battery ->
                     if (s.skippedPermissions.isNotEmpty()) {
                         s.copy(step = OnboardingStep.Permissions, skippedPermissions = s.skippedPermissions.dropLast(1))
                     } else {

@@ -49,6 +49,18 @@ data class DriveDetectorConfig(
      * split before this. Also the safety net for a phone left in a parked car; without it GPS would stay on.
      */
     val stillEndFallbackMs: Long = 15 * 60_000,
+    /**
+     * No accepted fix for this long counts as "fixes stopped" (screen off with GPS blocked by battery saver, tunnel),
+     * which is not the same as "stationary": the vehicle may still be moving. 60 s is far above any normal fix
+     * cadence (1 s GPS, 5-10 s network).
+     */
+    val noFixGapMs: Long = 60_000,
+    /**
+     * While fixes are missing, a drive that was last seen moving in a vehicle (IN_VEHICLE seen, no out-of-vehicle
+     * activity since) stays open this long without any fix, then ends as [EndReason.StillFallback]. 90 min covers a
+     * long highway leg with the screen off; an out-of-vehicle activity or fresh stationary fixes end it earlier.
+     */
+    val noFixHardCapMs: Long = 90 * 60_000,
     /** Fixes worse than this are dropped. */
     val maxAccuracyM: Double = 50.0,
     /** Idle fixes kept so the part of the drive before the start decision is not lost. */
@@ -109,6 +121,10 @@ class DriveDetector(private val config: DriveDetectorConfig = DriveDetectorConfi
     private var driveStartMs = 0L
     private var firstMovingMs: Long? = null
     private var lastMovingMs = 0L
+    private var lastFixMs = 0L
+
+    // A STILL activity arrived after the last moving fix: a parked phone, so missing fixes get no extension.
+    private var stillSinceMoving = false
 
     // Activities received during the current drive (activities from before the start are stale).
     private var driveActivity: ActivityType? = null
@@ -120,13 +136,15 @@ class DriveDetector(private val config: DriveDetectorConfig = DriveDetectorConfi
     val lastActivityType: ActivityType? get() = lastActivity
 
     /** Restores a drive that was recording when the process died. [lastPointTimeMs] = newest stored fix. */
-    fun resumeRecording(startTimeMs: Long, lastPointTimeMs: Long) {
+    fun resumeRecording(startTimeMs: Long, lastPointTimeMs: Long, vehicleSeen: Boolean = false) {
         recording = true
         driveStartMs = startTimeMs
         firstMovingMs = startTimeMs
         lastMovingMs = max(startTimeMs, lastPointTimeMs)
+        lastFixMs = lastMovingMs
+        stillSinceMoving = false
         driveActivity = null
-        vehicleSeenInDrive = false
+        vehicleSeenInDrive = vehicleSeen
         idleBuffer.clear()
     }
 
@@ -137,6 +155,7 @@ class DriveDetector(private val config: DriveDetectorConfig = DriveDetectorConfi
         }
         driveActivity = type
         if (type == ActivityType.InVehicle) vehicleSeenInDrive = true
+        if (type == ActivityType.InVehicle) stillSinceMoving = false else if (type == ActivityType.Still) stillSinceMoving = true
         return checkEnd(timeMs)
     }
 
@@ -163,9 +182,11 @@ class DriveDetector(private val config: DriveDetectorConfig = DriveDetectorConfi
         }
 
         val events = mutableListOf<DriveEvent>(DriveEvent.PointAccepted(point))
+        lastFixMs = point.timeMs
         if (speed >= config.movingSpeedMps) {
             if (firstMovingMs == null) firstMovingMs = point.timeMs
             lastMovingMs = point.timeMs
+            stillSinceMoving = false
         }
         events += checkEnd(point.timeMs)
         return events
@@ -190,6 +211,8 @@ class DriveDetector(private val config: DriveDetectorConfig = DriveDetectorConfi
         firstMovingMs = moving.firstOrNull()?.timeMs
         // A drive started by activity counts as "moving" from its start, so the end timers run from there.
         lastMovingMs = moving.lastOrNull()?.timeMs ?: timeMs
+        lastFixMs = timeMs
+        stillSinceMoving = false
         vehicleSeenInDrive = reason == StartReason.Activity
         driveActivity = if (reason == StartReason.Activity) ActivityType.InVehicle else null
         return DriveEvent.DriveStarted(driveStartMs, reason, initial)
@@ -199,6 +222,13 @@ class DriveDetector(private val config: DriveDetectorConfig = DriveDetectorConfi
         if (!recording) return emptyList()
         val still = nowMs - lastMovingMs
         val outOfVehicle = driveActivity?.isOutOfVehicle == true
+        // Fixes stopped while the vehicle was last seen moving: that is missing data, not a stop. Keep recording
+        // (up to the hard cap) so the trip continues when fixes resume; an out-of-vehicle activity still ends it.
+        val sinceFix = nowMs - lastFixMs
+        val lastFixWasMoving = lastFixMs - lastMovingMs <= config.noFixGapMs / 2
+        if (!outOfVehicle && !stillSinceMoving && vehicleSeenInDrive && lastFixWasMoving && sinceFix >= config.noFixGapMs) {
+            return if (sinceFix >= config.noFixHardCapMs) listOf(end(nowMs, EndReason.StillFallback)) else emptyList()
+        }
         val reason = when {
             outOfVehicle && still >= config.stillEndWithActivityMs -> EndReason.StillWithOutOfVehicleActivity
             !outOfVehicle && !vehicleSeenInDrive && still >= config.stillEndWithoutActivityMs -> EndReason.StillWithoutVehicleSignal

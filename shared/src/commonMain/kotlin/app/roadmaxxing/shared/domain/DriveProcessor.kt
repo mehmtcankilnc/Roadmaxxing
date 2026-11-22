@@ -41,17 +41,38 @@ class DriveProcessor(
         }
     }
 
+    /** [own] preceded by the trace of the previous drive when this drive is its continuation, else [own] itself. */
+    private fun withContinuedDrive(drive: DriveRecord, own: List<TracePoint>): List<TracePoint> {
+        val prev = store.drive(drive.id - 1) ?: return own
+        val endedMs = prev.endDecisionMs ?: return own
+        if (prev.status == DriveStatus.Recording || prev.endReason != GUESSED_END_REASON) return own
+        if (drive.startMs - endedMs > MERGE_WINDOW_MS) return own
+        val before = store.points(prev.id, prev.keepFromMs ?: prev.startMs, prev.keepToMs ?: Long.MAX_VALUE)
+        if (before.isEmpty()) return own
+        return (before + own).distinctBy { it.timeMs }.sortedBy { it.timeMs }
+    }
+
+    private companion object {
+        /** [app.roadmaxxing.shared.drive.EndReason.StillFallback]: the end was a timeout guess, not an arrival. */
+        const val GUESSED_END_REASON = "StillFallback"
+        const val MERGE_WINDOW_MS = 10 * 60_000L
+    }
+
     private suspend fun processOne(drive: DriveRecord) {
         val mark = TimeSource.Monotonic.markNow()
         val from = drive.keepFromMs ?: drive.startMs
         val to = drive.keepToMs ?: Long.MAX_VALUE
-        val points = withContext(ioDispatcher) { store.points(drive.id, from, to) }
-        val stats = TraceStats.of(points)
-        var verdict = validator.preCheck(stats)
+        val ownPoints = withContext(ioDispatcher) { store.points(drive.id, from, to) }
+        val stats = TraceStats.of(ownPoints)
+        // A drive that continues one ended only by a guess (StillFallback) is judged and matched together with it.
+        // Segments are stored once, so re-matching the earlier part adds nothing; only the summary stays per drive.
+        val points = withContext(ioDispatcher) { withContinuedDrive(drive, ownPoints) }
+        val judged = if (points === ownPoints) stats else TraceStats.of(points)
+        var verdict = validator.preCheck(judged)
         var match: MatchResult? = null
         if (verdict == DriveVerdict.Drive) {
             match = withContext(cpuDispatcher) { matcher().match(points) }
-            verdict = validator.validate(stats, match.matchedPointFraction)
+            verdict = validator.validate(judged, match.matchedPointFraction)
         }
         val driven = if (verdict == DriveVerdict.Drive) match?.driven.orEmpty() else emptyList()
         val lengthById = driven.associate { it.segmentId to it.lengthDm }

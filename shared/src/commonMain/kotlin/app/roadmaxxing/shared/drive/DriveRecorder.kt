@@ -29,7 +29,7 @@ class DriveRecorder(
         if (detector.isRecording) return driveId
         val open = store.recordingDrive() ?: return null
         val last = store.lastPointTime(open.id) ?: open.startMs
-        detector.resumeRecording(open.startMs, last)
+        detector.resumeRecording(open.startMs, last, vehicleSeen = open.startReason == StartReason.Activity.name)
         driveId = open.id
         return open.id
     }

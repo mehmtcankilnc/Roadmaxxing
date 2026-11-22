@@ -63,6 +63,7 @@ fun ExploreOverlay(
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CityCard(state.progress, onOpenCity)
+        app.roadmaxxing.ui.components.PowerSaveCard()
         RecordingChip(state.tracking)
         if (explore.loaded && explore.segmentCount == 0) {
             FirstRoadInvite(state, onOpenPermissions)

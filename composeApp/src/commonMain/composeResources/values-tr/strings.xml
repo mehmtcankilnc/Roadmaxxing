@@ -79,4 +79,21 @@
     <string name="summary_save_error">Kart galeriye kaydedilemedi.</string>
     <string name="summary_save_permission">Kartı galeriye kaydetmek için depolama iznini ver.</string>
     <string name="summary_safe_note">Güvenli sür. Roadmaxxing keşfettiğin yollarla ilgili, hızla değil.</string>
+    <!-- package C -->
+    <string name="powersave_restricted_title">Güç tasarrufu GPS'i kısıtlıyor</string>
+    <string name="powersave_restricted_body">Güç tasarrufu ekran kapalıyken GPS'i kapatır; sürüşlerde boşluklar olur ya da sürüş hiç kaydedilmez. Tasarrufu kapat ya da Roadmaxxing'i kısıtlamasız çalışacak şekilde ayarla.</string>
+    <string name="powersave_on_title">Güç tasarrufu açık</string>
+    <string name="powersave_on_body">Arka planda kayıt daha az güvenilir olabilir. Roadmaxxing'i kısıtlamasız çalıştırmak yardımcı olur.</string>
+    <string name="powersave_open_settings">Pil ayarlarını aç</string>
+    <string name="powersave_row_title">Pil ayarları</string>
+    <string name="powersave_row_hint">Roadmaxxing'in arka planda pil kısıtlaması olmadan kayda devam etmesini sağla.</string>
+    <string name="powersave_dismiss">Kapat</string>
+    <string name="onboarding_battery_title">Arka planda kayıt devam etsin</string>
+    <string name="onboarding_battery_body">Bazı telefonlar pil için arka plandaki uygulamaları durdurur; bu yüzden bir sürüş boşluklu kaydedilebilir ya da hiç kaydedilmeyebilir.</string>
+    <string name="onboarding_battery_power_saver_on">Güç tasarrufu şu anda açık. Ekran kapalıyken GPS'i kapatabilir.</string>
+    <string name="onboarding_battery_p1">Pil ayarlarını aç ve Roadmaxxing'i "Kısıtlamasız" ya da "Optimize etme" olarak ayarla.</string>
+    <string name="onboarding_battery_p2">Roadmaxxing'i "uyuyan uygulamalar" ya da "derin uyuyan uygulamalar" listesinin dışında tut.</string>
+    <string name="onboarding_battery_p3">Bunu atlayıp sonra Profil sekmesinden değiştirebilirsin.</string>
+    <!-- package A -->
+    <string name="notification_battery_saver_warning">Güç tasarrufu açık — sürüş eksik kaydedilebilir.</string>
 </resources>
