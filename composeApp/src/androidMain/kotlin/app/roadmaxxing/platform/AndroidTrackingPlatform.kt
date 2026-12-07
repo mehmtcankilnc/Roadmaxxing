@@ -18,6 +18,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import app.roadmaxxing.tracking.DriveTrackingService
 import app.roadmaxxing.tracking.TrackingEngine
+import app.roadmaxxing.tracking.TrackingLog
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class AndroidTrackingPlatform(
@@ -72,7 +74,22 @@ class AndroidTrackingPlatform(
         runCatching { context.startActivity(intent) }
     }
 
+    override val powerSaveState: StateFlow<PowerSaveState> get() = engine.powerSave.state
+
+    override fun openBatterySettings() {
+        // Battery optimization list first (no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: Play policy), then app details.
+        val candidates = listOf(
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+        )
+        for (intent in candidates) {
+            val started = runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+            if (started) return
+        }
+    }
+
     override fun onPermissionsChanged() {
+        TrackingLog.log("permissions changed: re-arming idle triggers")
         engine.scope.launch { engine.armIdleTriggers() }
     }
 

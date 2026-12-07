@@ -110,7 +110,7 @@ class OnboardingViewModel(
                 s.step == OnboardingStep.Intro2 -> s.copy(step = OnboardingStep.Intro1)
                 s.step == OnboardingStep.Consent -> s.copy(step = OnboardingStep.Intro2)
                 // Step back through the postponed cards first, then to the consent screen.
-                s.step == OnboardingStep.Permissions || s.step == OnboardingStep.Done ->
+                s.step == OnboardingStep.Done || s.step == OnboardingStep.Permissions ->
                     if (s.skippedPermissions.isNotEmpty()) {
                         s.copy(step = OnboardingStep.Permissions, skippedPermissions = s.skippedPermissions.dropLast(1))
                     } else {

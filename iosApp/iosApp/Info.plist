@@ -32,7 +32,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Roadmaxxing records your drives in the background so every road you drive turns green on your map.</string>
+	<string>Roadmaxxing uses your location in the background to record your drives automatically, even when the app is closed, so every road you drive turns green on your map. It is not used for advertising.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Roadmaxxing uses your location to match your drives to roads and show how much of your city you have explored.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

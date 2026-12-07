@@ -86,6 +86,10 @@ Amaç: Cihazın, internete gerek kalmadan, bir bölgedeki yolları ve toplam uzu
 5. Uygulama yolun yanma animasyonunu oynatır, özeti ve kartı hazırlar.
 6. Hesap varsa sürüşün özeti, sadeleştirilmiş rotası ve ilk sürdüğü parça kimlikleri tek bir kayıt olarak Firestore'a senkronlanır (bağlantı yoksa kuyrukta bekler; ham iz yüklenmez). Tetikleyiciler: her işlenen sürüş, uygulamanın öne gelmesi, "Şimdi senkronize et"; periyodik arka plan işi yoktur. Bkz. karar 94–106.
 
+## İzin akışı (kısa not)
+
+Değer önce: onboarding yalnızca "uygulama açıkken" konum ister; elle Başlat herkese açıktır. Arka plan konumu ve etkinlik tanıma izni, ilk Sürüş kararından sonra (ya da 3 gün sonra kartla) kendi belirgin açıklama ekranından sonra istenir; bildirim izni ilk sonuçta. Gerekçe ve mağaza metinleri: karar 107, `docs/store/`.
+
 ## Eşleştirme motoru (cihazda)
 
 - Saf Kotlin, platformdan bağımsız, birim testli; ürünün kalbi.

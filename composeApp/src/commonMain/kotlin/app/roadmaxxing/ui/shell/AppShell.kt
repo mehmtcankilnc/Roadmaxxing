@@ -52,6 +52,7 @@ import app.roadmaxxing.ui.drives.DrivesTab
 import app.roadmaxxing.ui.explore.ExploreOverlay
 import app.roadmaxxing.ui.explore.ExploreUiState
 import app.roadmaxxing.ui.explore.ExploreViewModel
+import app.roadmaxxing.ui.explore.RecordButton
 import app.roadmaxxing.ui.main.AppTab
 import app.roadmaxxing.ui.main.DetailTarget
 import app.roadmaxxing.ui.summary.CardLoad
@@ -212,6 +213,14 @@ private fun CompactShell(
                 if (state.detail != null) detailPane(Modifier.fillMaxSize()) else TabScroll(state, onIntent, onRequestPermission, onDistrictClick)
             }
         }
+        if (onMapTab && state.detail == null) {
+            RecordButton(
+                tracking = state.tracking,
+                onIntent = onIntent,
+                // Above the map attribution chip (it sits just over the tab bar, bottom end) so it stays readable.
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomDp + AttributionBand),
+            )
+        }
         BottomTabBar(
             selected = state.selectedTab,
             onSelect = { onIntent(MainIntent.SelectTab(it)) },
@@ -258,6 +267,17 @@ private fun WideShell(
                 PaddingValues(end = coveredStart, top = coveredTop, bottom = insets.calculateBottomPadding())
             },
         )
+        if (state.selectedTab == AppTab.Map) {
+            // Bottom end of the map, clear of the rail and the panel on the start side.
+            RecordButton(
+                tracking = state.tracking,
+                onIntent = onIntent,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(end = PanelGap, bottom = PanelGap + AttributionClearance),
+            )
+        }
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(PanelGap)) {
         // When list and detail do not fit side by side (e.g. an unfolded foldable), the detail takes the list's place.
         val detailOnly = state.detail != null && maxWidth < DetailSideBySideMinWidth
@@ -335,6 +355,9 @@ private val DetailSideBySideMinWidth = 900.dp
 
 /** Free strip under a full-height panel so the map attribution stays readable. */
 private val AttributionClearance = 32.dp
+
+/** Room the unframed map attribution line takes above the tab bar (inset + text + gap); the record button floats above it. */
+private val AttributionBand = 36.dp
 private val RailWidth = 88.dp
 private val MediumPanelWidth = 380.dp
 private val ExpandedPanelWidth = 440.dp

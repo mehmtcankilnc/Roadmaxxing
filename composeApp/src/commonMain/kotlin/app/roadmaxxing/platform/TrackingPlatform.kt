@@ -1,6 +1,7 @@
 package app.roadmaxxing.platform
 
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.flow.StateFlow
 
 /** Permissions the drive recording needs, in the order they are asked. */
 enum class AppPermission {
@@ -27,10 +28,26 @@ enum class AppPermission {
  */
 enum class PermissionState { Granted, Denied, Blocked, Approximate, NotNeeded }
 
+/**
+ * Device power-saving state that affects background recording.
+ *
+ * - [Off]: no battery saver / low power mode.
+ * - [On]: saver is on but location keeps working (e.g. Android THROTTLE mode, iOS Low Power Mode).
+ * - [LocationRestricted]: Android Battery Saver stops GPS when the screen is off (or all location / background
+ *   location), so a drive can be recorded with gaps.
+ */
+enum class PowerSaveState { Off, On, LocationRestricted }
+
 /** Platform side of drive tracking as the UI sees it. */
 interface TrackingPlatform {
     /** Debug builds show manual start/stop. */
     val isDebugBuild: Boolean
+
+    /** Current battery saver state; updates while the app process lives. */
+    val powerSaveState: StateFlow<PowerSaveState>
+
+    /** Opens the battery / app usage settings so the user can lift saver restrictions. */
+    fun openBatterySettings()
 
     fun permissionStates(): Map<AppPermission, PermissionState>
 

@@ -55,7 +55,6 @@
     <string name="summary_distance">Mesafe</string>
     <string name="summary_duration">Süre</string>
     <string name="summary_avg_speed">Ortalama hız</string>
-    <string name="summary_max_speed">En yüksek hız</string>
     <string name="summary_new_roads">Yeni yollar</string>
     <string name="summary_region">Bölge</string>
     <string name="summary_value_unit">%1$s %2$s</string>
@@ -79,4 +78,47 @@
     <string name="summary_save_error">Kart galeriye kaydedilemedi.</string>
     <string name="summary_save_permission">Kartı galeriye kaydetmek için depolama iznini ver.</string>
     <string name="summary_safe_note">Güvenli sür. Roadmaxxing keşfettiğin yollarla ilgili, hızla değil.</string>
+    <!-- package C -->
+    <string name="powersave_restricted_title">Güç tasarrufu GPS'i kısıtlıyor</string>
+    <string name="powersave_restricted_body">Güç tasarrufu ekran kapalıyken GPS'i kapatır; sürüşlerde boşluklar olur ya da sürüş hiç kaydedilmez. Tasarrufu kapat ya da Roadmaxxing'i kısıtlamasız çalışacak şekilde ayarla.</string>
+    <string name="powersave_on_title">Güç tasarrufu açık</string>
+    <string name="powersave_on_body">Arka planda kayıt daha az güvenilir olabilir. Roadmaxxing'i kısıtlamasız çalıştırmak yardımcı olur.</string>
+    <string name="powersave_open_settings">Pil ayarlarını aç</string>
+    <string name="powersave_row_title">Pil ayarları</string>
+    <string name="powersave_row_hint">Roadmaxxing'in arka planda pil kısıtlaması olmadan kayda devam etmesini sağla.</string>
+    <string name="powersave_dismiss">Kapat</string>
+    <string name="onboarding_battery_title">Arka planda kayıt devam etsin</string>
+    <string name="onboarding_battery_body">Bazı telefonlar pil için arka plandaki uygulamaları durdurur; bu yüzden bir sürüş boşluklu kaydedilebilir ya da hiç kaydedilmeyebilir.</string>
+    <string name="onboarding_battery_power_saver_on">Güç tasarrufu şu anda açık. Ekran kapalıyken GPS'i kapatabilir.</string>
+    <string name="onboarding_battery_p1">Pil ayarlarını aç ve Roadmaxxing'i "Kısıtlamasız" ya da "Optimize etme" olarak ayarla.</string>
+    <string name="onboarding_battery_p2">Roadmaxxing'i "uyuyan uygulamalar" ya da "derin uyuyan uygulamalar" listesinin dışında tut.</string>
+    <string name="onboarding_battery_p3">Bunu atlayıp sonra Profil sekmesinden değiştirebilirsin.</string>
+    <!-- package A -->
+    <string name="notification_battery_saver_warning">Güç tasarrufu açık — sürüş eksik kaydedilebilir.</string>
+    <!-- stage P: package A -->
+    <string name="autorec_disclosure_title">Her sürüşü otomatik kaydedelim mi?</string>
+    <string name="autorec_disclosure_what">Roadmaxxing, sürüşe başladığını algılamak ve sürüşlerini otomatik kaydetmek için konum verilerini arka planda toplar ve hareket etkinliğini kullanır; uygulama kapalıyken veya kullanılmıyorken bile.</string>
+    <string name="autorec_disclosure_why">Böylece sürdüğün yollar, Kaydı başlat'a basmana gerek kalmadan haritanda yeşile döner.</string>
+    <string name="autorec_disclosure_privacy">Konumun reklam için kullanılmaz. Bunu istediğin zaman telefonunun ayarlarından kapatabilirsin.</string>
+    <string name="autorec_turn_on">Aç</string>
+    <string name="autorec_not_now">Şimdi değil</string>
+    <string name="autorec_notif_title">Sürüş kaydedilince haber verelim mi?</string>
+    <string name="autorec_notif_body">Roadmaxxing, sürüşün kaydedilip haritan güncellendiğinde kısa bir bildirim gönderebilir.</string>
+    <string name="autorec_blocked_title">Ayarlardan izin ver</string>
+    <string name="autorec_blocked_background">Uygulama ayarlarını aç ve Konum iznini \"Her zaman izin ver\" yap (iPhone'da \"Her Zaman\").</string>
+    <string name="autorec_blocked_activity">Uygulama ayarlarını aç ve Fiziksel aktivite iznini ver (iPhone'da Hareket ve Fitness).</string>
+    <string name="autorec_card_title">Otomatik kayıt kapalı</string>
+    <string name="autorec_card_body">Kaydı başlat'a basmadan sürüşlerini kaydetmek için aç. Kaydı başlat düğmesi her durumda çalışmaya devam eder.</string>
+    <string name="autorec_card_dismiss">Bir hafta gizle</string>
+    <string name="autorec_profile_title">Otomatik kayıt</string>
+    <string name="autorec_profile_on">Açık. Sürüşlerin uygulama kapalıyken bile otomatik kaydedilir.</string>
+    <string name="autorec_profile_off">Kapalı. Haritadaki Kaydı başlat düğmesini kullan ya da otomatik kaydı aç.</string>
+    <string name="record_start">Kaydı başlat</string>
+    <string name="record_stop">Kaydı durdur</string>
+    <string name="record_hint">Yola çıkmadan önce kaydı başlat. Güvenli sür.</string>
+    <string name="invite_body_manual">Yola çıkmadan önce Kaydı başlat'a dokun. Sürdüğün yollar sürüşten sonra yeşile döner. Güvenli sür.</string>
+    <string name="onboarding_intro2_body_manual">Yola çıkmadan önce Kaydı başlat'a dokun; sürüşünün yollarla eşleştirilmesi doğrudan telefonunda yapılır. Sonunda paylaşabileceğin bir yüzde elde edersin. Otomatik kaydı sonra açabilirsin.</string>
+    <string name="onboarding_perm_location_note">Konuma izin verince sürüşlerini hemen Kaydı başlat düğmesiyle kaydedebilirsin. Otomatik kayıt sonra açılabilir.</string>
+    <string name="onboarding_done_body_manual">Yola çıkmadan önce haritada Kaydı başlat'a dokun ve haritanın yeşile dönüşünü izle. Güvenli sür.</string>
+    <string name="onboarding_done_auto_hint">Sürüşler otomatik kaydedilsin mi? İlk sürüşünden sonra bunu önereceğiz.</string>
 </resources>

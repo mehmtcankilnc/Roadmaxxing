@@ -67,14 +67,16 @@ import app.roadmaxxing.resources.onboarding_consent_point_phone
 import app.roadmaxxing.resources.onboarding_consent_point_rules
 import app.roadmaxxing.resources.onboarding_consent_title
 import app.roadmaxxing.resources.onboarding_continue
-import app.roadmaxxing.resources.onboarding_done_body
+import app.roadmaxxing.resources.onboarding_done_body_manual
+import app.roadmaxxing.resources.onboarding_done_auto_hint
+import app.roadmaxxing.resources.onboarding_perm_location_note
 import app.roadmaxxing.resources.onboarding_done_button
 import app.roadmaxxing.resources.onboarding_done_skipped
 import app.roadmaxxing.resources.onboarding_done_title
 import app.roadmaxxing.resources.onboarding_get_started
 import app.roadmaxxing.resources.onboarding_intro1_body
 import app.roadmaxxing.resources.onboarding_intro1_title
-import app.roadmaxxing.resources.onboarding_intro2_body
+import app.roadmaxxing.resources.onboarding_intro2_body_manual
 import app.roadmaxxing.resources.onboarding_intro2_title
 import app.roadmaxxing.resources.onboarding_not_now
 import app.roadmaxxing.resources.onboarding_open_settings
@@ -114,12 +116,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Order in which permission cards are shown. */
+/**
+ * Permission cards shown in onboarding: only location while in use. Background location, motion activity and
+ * notifications are asked later (see ui/permissions), after the first drive.
+ */
 private val PermissionOrder = listOf(
     AppPermission.Location,
-    AppPermission.BackgroundLocation,
-    AppPermission.ActivityRecognition,
-    AppPermission.Notifications,
 )
 
 private val MediumColumnWidth = 560.dp
@@ -164,7 +166,7 @@ fun OnboardingFlow(viewModel: OnboardingViewModel = koinViewModel()) {
                     actions = { PrimaryButton(stringResource(Res.string.onboarding_get_started)) { onIntent(OnboardingIntent.Next) } },
                 ) {
                     StepTitle(stringResource(Res.string.onboarding_intro2_title))
-                    StepBody(stringResource(Res.string.onboarding_intro2_body))
+                    StepBody(stringResource(Res.string.onboarding_intro2_body_manual))
                 }
                 OnboardingStep.Consent -> StepLayout(
                     screenClass, step.ordinal, showIllustration = false, illustration = illustration,
@@ -180,7 +182,8 @@ fun OnboardingFlow(viewModel: OnboardingViewModel = koinViewModel()) {
                     actions = { PrimaryButton(stringResource(Res.string.onboarding_done_button)) { onIntent(OnboardingIntent.Finish) } },
                 ) {
                     StepTitle(stringResource(Res.string.onboarding_done_title))
-                    StepBody(stringResource(Res.string.onboarding_done_body))
+                    StepBody(stringResource(Res.string.onboarding_done_body_manual))
+                    StepBody(stringResource(Res.string.onboarding_done_auto_hint))
                     if (state.skippedPermissions.isNotEmpty()) {
                         StepBody(stringResource(Res.string.onboarding_done_skipped))
                     }
@@ -494,11 +497,13 @@ private fun PermissionsStep(
             },
         ) {
             IconTile(permission)
-            Text(
-                stringResource(Res.string.onboarding_perm_counter, PermissionOrder.indexOf(permission) + 1, PermissionOrder.size),
-                style = MaterialTheme.typography.labelLarge,
-                color = RoadmaxxingTheme.extraColors.textSecondary,
-            )
+            if (PermissionOrder.size > 1) {
+                Text(
+                    stringResource(Res.string.onboarding_perm_counter, PermissionOrder.indexOf(permission) + 1, PermissionOrder.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = RoadmaxxingTheme.extraColors.textSecondary,
+                )
+            }
             StepTitle(text.title)
             text.body.forEach { StepBody(it) }
             if (blocked) StepBody(stringResource(Res.string.onboarding_perm_blocked_body))
@@ -545,7 +550,10 @@ private fun permissionTexts(permission: AppPermission, state: PermissionState): 
         } else {
             PermissionTexts(
                 stringResource(Res.string.onboarding_perm_location_title),
-                listOf(stringResource(Res.string.onboarding_perm_location_body)),
+                listOf(
+                    stringResource(Res.string.onboarding_perm_location_body),
+                    stringResource(Res.string.onboarding_perm_location_note),
+                ),
                 locationPoints(),
             )
         }

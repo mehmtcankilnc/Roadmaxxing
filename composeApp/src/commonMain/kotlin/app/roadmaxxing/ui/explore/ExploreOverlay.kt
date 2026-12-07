@@ -19,6 +19,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -29,7 +33,7 @@ import app.roadmaxxing.resources.chip_probing
 import app.roadmaxxing.resources.chip_processing
 import app.roadmaxxing.resources.chip_recording
 import app.roadmaxxing.resources.decimal_separator
-import app.roadmaxxing.resources.invite_body
+import app.roadmaxxing.resources.invite_body_manual
 import app.roadmaxxing.resources.invite_permissions
 import app.roadmaxxing.resources.invite_title
 import app.roadmaxxing.resources.percent_value
@@ -47,6 +51,8 @@ import app.roadmaxxing.ui.components.SecondaryText
 import app.roadmaxxing.ui.main.MainUiState
 import app.roadmaxxing.ui.main.ProgressState
 import app.roadmaxxing.ui.main.formatDecimal
+import app.roadmaxxing.ui.permissions.AutoRecordCard
+import app.roadmaxxing.ui.permissions.AutoRecordDialogs
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -61,13 +67,22 @@ fun ExploreOverlay(
     onOpenCity: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var flowRequested by remember { mutableStateOf(false) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CityCard(state.progress, onOpenCity)
+        app.roadmaxxing.ui.components.PowerSaveCard()
+        AutoRecordCard(onTurnOn = { flowRequested = true })
         RecordingChip(state.tracking)
         if (explore.loaded && explore.segmentCount == 0) {
             FirstRoadInvite(state, onOpenPermissions)
         }
     }
+    // Dialogs wait for the calm map: no burn playing (the shell adds celebrations and the account prompt itself).
+    AutoRecordDialogs(
+        canShow = explore.burn == null,
+        flowRequested = flowRequested,
+        onFlowConsumed = { flowRequested = false },
+    )
 }
 
 @Composable
@@ -137,10 +152,10 @@ private fun RecordingChip(tracking: TrackingStatus) {
 /** Before the first drive: invites the user to drive (not to invite friends). */
 @Composable
 private fun FirstRoadInvite(state: MainUiState, onOpenPermissions: () -> Unit) {
-    val permissionsMissing = state.permissions.any { (permission, st) ->
-        st == PermissionState.Denied || st == PermissionState.Blocked ||
-            (permission == AppPermission.Location && st == PermissionState.Approximate)
-    }
+    // Only location matters for the Start button; automatic recording has its own card.
+    val locationState = state.permissions[AppPermission.Location]
+    val permissionsMissing = locationState == PermissionState.Denied || locationState == PermissionState.Blocked ||
+        locationState == PermissionState.Approximate
     FloatingPanel(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -149,7 +164,7 @@ private fun FirstRoadInvite(state: MainUiState, onOpenPermissions: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = stringResource(Res.string.invite_body),
+                text = stringResource(Res.string.invite_body_manual),
                 style = MaterialTheme.typography.bodyMedium,
                 color = RoadmaxxingTheme.extraColors.textSecondary,
             )

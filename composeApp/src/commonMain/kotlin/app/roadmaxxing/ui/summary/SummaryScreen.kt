@@ -45,7 +45,6 @@ import app.roadmaxxing.resources.summary_format_post
 import app.roadmaxxing.resources.summary_format_story
 import app.roadmaxxing.resources.summary_hide_speed
 import app.roadmaxxing.resources.summary_loading
-import app.roadmaxxing.resources.summary_max_speed
 import app.roadmaxxing.resources.summary_min
 import app.roadmaxxing.resources.summary_value_unit
 import app.roadmaxxing.resources.summary_new_roads
@@ -145,12 +144,13 @@ private fun CardActions(drive: DriveCardData?, city: CityCardData?) {
     val accountRepository = org.koin.compose.koinInject<app.roadmaxxing.shared.account.AccountRepository>()
     val scope = rememberCoroutineScope()
     var story by rememberSaveable { mutableStateOf(true) }
-    var hideSpeed by rememberSaveable { mutableStateOf(false) }
+    // Hidden by default every time: speed is never pushed onto the shared card.
+    var hideSpeed by rememberSaveable { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<StringResource?>(null) }
     val format = if (story) CardFormat.Story else CardFormat.Post
 
-    // Route draw-on: plays once per drive per app session; format/hide-speed changes never restart it.
+    // Route draw-on + new-roads count-up (both end on the final value; reduce-motion starts at 1f = final): plays once per drive per app session; format/hide-speed changes never restart it.
     val reduceMotion = rememberReduceMotion()
     val progress = remember(drive?.driveId, reduceMotion) {
         Animatable(if (drive == null || reduceMotion || !SummaryAnimationLog.shouldPlay(drive.driveId)) 1f else 0f)
@@ -170,7 +170,6 @@ private fun CardActions(drive: DriveCardData?, city: CityCardData?) {
             drive.regionName?.let { StatLine(stringResource(Res.string.summary_region), it) }
             // Speed is shown but deliberately plain: no emphasis, no ranking.
             drive.avgSpeedMps?.let { StatLine(stringResource(Res.string.summary_avg_speed), stringResource(Res.string.summary_value_unit, formatSpeedValue(it, unit, 0, sep), speedLabel)) }
-            drive.maxSpeedMps?.let { StatLine(stringResource(Res.string.summary_max_speed), stringResource(Res.string.summary_value_unit, formatSpeedValue(it, unit, 0, sep), speedLabel)) }
         }
     }
 

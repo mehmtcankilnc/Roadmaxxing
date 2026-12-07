@@ -37,7 +37,10 @@ class TriggerReceiver : BroadcastReceiver(), KoinComponent {
         if (!ActivityTransitionResult.hasResult(intent)) return
         val result = ActivityTransitionResult.extractResult(intent) ?: return
         for (event in result.transitionEvents) {
-            if (event.transitionType != ActivityTransition.ACTIVITY_TRANSITION_ENTER) continue
+            if (event.transitionType != ActivityTransition.ACTIVITY_TRANSITION_ENTER) {
+                TrackingLog.log("activity exit type=${event.activityType}")
+                continue
+            }
             val type = when (event.activityType) {
                 DetectedActivity.IN_VEHICLE -> ActivityType.InVehicle
                 DetectedActivity.STILL -> ActivityType.Still
@@ -57,11 +60,12 @@ class TriggerReceiver : BroadcastReceiver(), KoinComponent {
         val event = GeofencingEvent.fromIntent(intent) ?: return
         if (event.hasError()) {
             Log.w(TAG, "geofence error ${event.errorCode}")
+            TrackingLog.log("geofence error ${event.errorCode}")
             return
         }
         if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_EXIT) return
         val loc = event.triggeringLocation
-        Log.i(TAG, "geofence exit at ${loc?.latitude},${loc?.longitude}")
+        Log.i(TAG, "geofence exit")
         engine.onGeofenceExit(loc?.latitude, loc?.longitude, System.currentTimeMillis())
     }
 

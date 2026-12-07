@@ -1,6 +1,11 @@
 package app.roadmaxxing.ui.map
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -72,9 +77,8 @@ data class MapFocus(val west: Double, val south: Double, val east: Double, val n
 // Design tokens (docs/DESIGN.md): primary = explored road.
 private val Explored = Color(0xFFC8FF3D)
 private val ExploredHalo = Color(0xFFC8FF3D)
-private val AttributionColor = Color(0xFF8A8D94)
-// surface token (#16171B) at 70% opacity.
-private val AttributionBackground = Color(0xFF16171B).copy(alpha = 0.7f)
+private val AttributionColor = Color(0xFFA3A6AD)
+private const val CopyrightUrl = "https://www.openstreetmap.org/copyright"
 
 private const val StylePath = "files/map/roadmaxxing_dark.json"
 private val FitMargin = 24.dp
@@ -333,21 +337,27 @@ fun ExplorationMap(
         state = mapState,
         viewportInsets = padding,
     ) {
-        // Attribution is always visible, clear of the overlays covered by contentPadding.
+        // Attribution is always visible (never behind an (i) button), small and unframed in the bottom-left corner,
+        // clear of the overlays covered by contentPadding. Tapping opens the full OpenStreetMap copyright page.
         Box(Modifier.fillMaxSize()) {
+            val uriHandler = LocalUriHandler.current
             Text(
                 text = stringResource(Res.string.map_attribution),
                 color = AttributionColor,
-                fontSize = 10.sp,
-                textAlign = TextAlign.End,
+                style = TextStyle(
+                    fontSize = 10.sp,
+                    // Soft dark halo keeps the grey readable over roads and labels.
+                    shadow = Shadow(color = Color.Black.copy(alpha = 0.85f), offset = Offset(0f, 0f), blurRadius = 6f),
+                ),
+                maxLines = 1,
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
+                    .align(Alignment.BottomStart)
                     .padding(
-                        end = AttributionInset + currentPadding.right,
+                        start = AttributionInset + currentPadding.left,
                         bottom = AttributionInset + currentPadding.bottom,
                     )
-                    .background(AttributionBackground, RoundedCornerShape(50))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                    .clickable(role = Role.Button) { uriHandler.openUri(CopyrightUrl) }
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
             )
         }
     }

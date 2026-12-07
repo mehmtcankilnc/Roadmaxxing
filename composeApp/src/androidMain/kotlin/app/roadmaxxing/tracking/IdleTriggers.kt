@@ -16,6 +16,7 @@ import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import kotlinx.coroutines.withTimeoutOrNull
 
 
 /**
@@ -75,9 +76,11 @@ class IdleTriggers(private val context: Context) {
             lat to lon
         } else {
             val client = LocationServices.getFusedLocationProviderClient(app)
-            val loc = runCatching { client.lastLocation.await() }.getOrNull()
-                ?: runCatching { client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).await() }.getOrNull()
-                ?: return false
+            // Bounded: a hung lookup would otherwise hold the engine's arm lock forever.
+            val loc = withTimeoutOrNull(LOCATION_LOOKUP_MS) {
+                runCatching { client.lastLocation.await() }.getOrNull()
+                    ?: runCatching { client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).await() }.getOrNull()
+            } ?: return false
             loc.latitude to loc.longitude
         }
         val fence = Geofence.Builder()
@@ -94,7 +97,7 @@ class IdleTriggers(private val context: Context) {
         return runCatching {
             LocationServices.getGeofencingClient(app).addGeofences(request, geofenceIntent()).await()
         }.onFailure { Log.w(TAG, "geofence not armed", it) }.isSuccess.also {
-            if (it) Log.i(TAG, "geofence armed at %.5f,%.5f r=%.0f".format(center.first, center.second, GEOFENCE_RADIUS_M))
+            if (it) Log.i(TAG, "geofence armed r=%.0f".format(GEOFENCE_RADIUS_M))
         }
     }
 
@@ -120,6 +123,7 @@ class IdleTriggers(private val context: Context) {
         private const val GEOFENCE_ID = "stationary"
         private const val REQ_ACTIVITY = 1
         private const val REQ_GEOFENCE = 2
+        private const val LOCATION_LOOKUP_MS = 15_000L
 
         /** Large enough that GPS/Wi-Fi jitter of a phone at rest does not exit it; a car leaves it within a minute. */
         const val GEOFENCE_RADIUS_M = 200f

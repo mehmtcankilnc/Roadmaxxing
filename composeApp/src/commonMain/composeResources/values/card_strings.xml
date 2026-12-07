@@ -8,7 +8,7 @@
     <string name="card_zero_new">Familiar roads, a good drive</string>
     <string name="card_stat_distance">Distance</string>
     <string name="card_stat_duration">Time</string>
-    <string name="card_stat_speed">Avg / max %1$s</string>
+    <string name="card_stat_speed">Avg %1$s</string>
     <string name="card_stat_region">Area</string>
     <string name="card_duration_hm">%1$s h %2$s min</string>
     <string name="card_duration_m">%1$s min</string>
