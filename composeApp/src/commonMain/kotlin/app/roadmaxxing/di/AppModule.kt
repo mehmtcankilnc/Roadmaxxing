@@ -6,6 +6,9 @@ import app.roadmaxxing.ui.celebration.CelebrationViewModel
 import app.roadmaxxing.ui.explore.ExploreViewModel
 import app.roadmaxxing.ui.main.MainViewModel
 import app.roadmaxxing.ui.onboarding.OnboardingViewModel
+import app.roadmaxxing.ui.permissions.AutoRecordViewModel
+import app.roadmaxxing.shared.onboarding.AutoRecordPrompts
+import app.roadmaxxing.shared.onboarding.SqlAppMetaStore
 import app.roadmaxxing.ui.privacy.PrivacyZonesViewModel
 import app.roadmaxxing.ui.settings.SettingsViewModel
 import app.roadmaxxing.ui.stats.StatsViewModel
@@ -30,6 +33,8 @@ val appModule: Module = module {
     viewModelOf(::SettingsViewModel)
     viewModelOf(::StatsViewModel)
     viewModelOf(::AccountViewModel)
+    single { AutoRecordPrompts(store = SqlAppMetaStore(get()), clock = { kotlin.time.Clock.System.now().toEpochMilliseconds() }) }
+    viewModelOf(::AutoRecordViewModel)
     viewModel { OnboardingViewModel(repository = get(), introRoadsProvider = get()) }
 }
 

@@ -26,7 +26,11 @@ import app.roadmaxxing.ui.privacy.PrivacyZonesOverlay
 import app.roadmaxxing.resources.privacy_zones_row
 import app.roadmaxxing.resources.privacy_zones_row_hint
 import app.roadmaxxing.resources.privacy_zones_title
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.roadmaxxing.ui.permissions.AutoRecordDialogs
+import app.roadmaxxing.ui.permissions.AutoRecordViewModel
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import app.roadmaxxing.resources.settings_row
 import app.roadmaxxing.resources.settings_row_hint
 import app.roadmaxxing.resources.settings_title
@@ -55,8 +59,10 @@ import app.roadmaxxing.resources.card_debug_open
 import app.roadmaxxing.resources.decimal_separator
 import app.roadmaxxing.resources.last_processing
 import app.roadmaxxing.resources.main_safe_drive
-import app.roadmaxxing.resources.manual_start
-import app.roadmaxxing.resources.manual_stop
+import app.roadmaxxing.resources.autorec_profile_off
+import app.roadmaxxing.resources.autorec_profile_on
+import app.roadmaxxing.resources.autorec_profile_title
+import app.roadmaxxing.resources.autorec_turn_on
 import app.roadmaxxing.resources.permission_activity
 import app.roadmaxxing.resources.permission_allow
 import app.roadmaxxing.resources.permission_background_hint
@@ -84,7 +90,7 @@ import app.roadmaxxing.ui.main.formatDecimal
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Profile tab: permissions, recording status (debug start/stop), safe-drive note and version. */
+/** Profile tab: permissions, recording status, safe-drive note and version. */
 @Composable
 fun ProfileTab(state: MainUiState, onIntent: (MainIntent) -> Unit, onRequestPermission: (AppPermission) -> Unit) {
     var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
@@ -94,6 +100,7 @@ fun ProfileTab(state: MainUiState, onIntent: (MainIntent) -> Unit, onRequestPerm
         TabTitle(stringResource(Res.string.tab_profile))
         app.roadmaxxing.ui.components.PowerSaveCard()
         AccountCard(isDebugBuild = state.isDebugBuild)
+        AutoRecordProfileCard()
         PermissionsCard(onRequestPermission)
         BatteryCard()
         RecordingCard(state, onIntent)
@@ -152,19 +159,25 @@ private fun RecordingCard(state: MainUiState, onIntent: (MainIntent) -> Unit) {
             )
         }
         if (state.isDebugBuild) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { onIntent(MainIntent.ManualStart) }, enabled = tracking !is TrackingStatus.Recording) {
-                    Text(stringResource(Res.string.manual_start))
-                }
-                OutlinedButton(onClick = { onIntent(MainIntent.ManualStop) }, enabled = tracking is TrackingStatus.Recording) {
-                    Text(stringResource(Res.string.manual_stop))
-                }
-            }
             var showCardPreview by remember { mutableStateOf(false) }
             OutlinedButton(onClick = { showCardPreview = true }) { Text(stringResource(Res.string.card_debug_open)) }
             if (showCardPreview) CardPreviewDialog(onClose = { showCardPreview = false })
         }
     }
+}
+
+/** Status of automatic recording with a way to turn it on (same journey as the Explore card). */
+@Composable
+private fun AutoRecordProfileCard(viewModel: AutoRecordViewModel = koinViewModel()) {
+    val off by viewModel.autoRecordOff.collectAsStateWithLifecycle()
+    var flowRequested by remember { mutableStateOf(false) }
+    InfoCard(stringResource(Res.string.autorec_profile_title)) {
+        SecondaryText(stringResource(if (off) Res.string.autorec_profile_off else Res.string.autorec_profile_on))
+        if (off) {
+            PermissionButton(text = stringResource(Res.string.autorec_turn_on), enabled = true) { flowRequested = true }
+        }
+    }
+    AutoRecordDialogs(canShow = false, flowRequested = flowRequested, onFlowConsumed = { flowRequested = false })
 }
 
 @Composable

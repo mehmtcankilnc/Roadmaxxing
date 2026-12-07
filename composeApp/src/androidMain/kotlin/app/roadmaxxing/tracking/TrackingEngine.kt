@@ -2,6 +2,7 @@ package app.roadmaxxing.tracking
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
 import app.roadmaxxing.notify.DriveResultNotifier
 import app.roadmaxxing.shared.domain.DriveProcessor
@@ -38,6 +39,8 @@ class TrackingEngine(
     val powerSave = PowerSaveMonitor(app) { recorder.isRecording }
     private val prefs = app.getSharedPreferences("rmx_tracking", Context.MODE_PRIVATE)
     private val armMutex = Mutex()
+    private var lastArmDoneMs = -ARM_COALESCE_MS
+    private var lastArmPerms = -1
 
     @Volatile private var activityArmed = false
     @Volatile private var geofenceArmed = false
@@ -75,11 +78,24 @@ class TrackingEngine(
         }
     }
 
-    suspend fun armIdleTriggers(lat: Double? = null, lon: Double? = null) = armMutex.withLock {
+    /**
+     * Single-flight (mutex) and coalescing: a plain re-arm (no position) that comes right after a completed one with the
+     * same permissions is skipped, so process start + package-replaced + foreground re-arm log and arm once.
+     * An explicit position or [force] always re-arms.
+     */
+    suspend fun armIdleTriggers(lat: Double? = null, lon: Double? = null, force: Boolean = false) = armMutex.withLock {
+        val perms = (if (triggers.hasActivityRecognition()) 1 else 0) or
+            (if (triggers.hasFineLocation() && triggers.hasBackgroundLocation()) 2 else 0)
+        val now = SystemClock.elapsedRealtime()
+        if (!force && lat == null && lon == null && perms == lastArmPerms && now - lastArmDoneMs < ARM_COALESCE_MS) {
+            return@withLock
+        }
         val ar = triggers.armActivityTransitions()
         val fence = triggers.armGeofence(lat, lon)
         activityArmed = ar
         geofenceArmed = fence
+        lastArmPerms = perms
+        lastArmDoneMs = SystemClock.elapsedRealtime()
         Log.i(TAG, "idle triggers armed: activity=$ar geofence=$fence")
         TrackingLog.log("idle triggers armed: activity=$ar geofence=$fence")
     }
@@ -149,7 +165,7 @@ class TrackingEngine(
     suspend fun resumeAfterDiscard() {
         withContext(trackingDispatcher) { status.set(TrackingStatus.Idle) }
         discarding = false
-        armIdleTriggers()
+        armIdleTriggers(force = true)
         TrackingLog.log("tracking resumed after erase")
     }
 
@@ -202,6 +218,7 @@ class TrackingEngine(
 
     companion object {
         private const val TAG = "RmxTracking"
+        private const val ARM_COALESCE_MS = 10_000L
         private const val ON_FOOT_SKIP_MS = 10 * 60_000L
         private const val STALE_VEHICLE_WINDOW_MS = 2 * 60_000L
         private const val KEY_LAST_DRIVE_END = "last_drive_end_ms"

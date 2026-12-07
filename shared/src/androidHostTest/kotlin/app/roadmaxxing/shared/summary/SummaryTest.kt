@@ -168,12 +168,36 @@ class SummaryTest {
                 assertTrue(Geo.distanceM(pt.lat, pt.lon, first.lat, first.lon) >= 290.0, "$route near start")
                 assertTrue(Geo.distanceM(pt.lat, pt.lon, last.lat, last.lon) >= 290.0, "$route near end")
             }
-            assertTrue(card.avgSpeedMps!! <= card.maxSpeedMps!!)
+            assertNotNull(card.avgSpeedMps)
             assertEquals(card.newLengthM, p.store.drive(id)!!.summary!!.newLengthDm / 10.0)
             report.append("$route | ${card.route.size} | ${card.route.filter { !it.fresh }.sumOf { it.points.size }} | " +
                 "${card.route.filter { it.fresh }.sumOf { it.points.size }} | $ms\n")
         }
         File(TestData.repoRoot, "shared/build/summary-card-report.txt").also { it.parentFile.mkdirs() }.writeText(report.toString())
+    }
+
+    @Test
+    fun driveCardNewRoadsIsFinalValueAndStableAfterLaterDrives() {
+        val p = Pipeline(adana)
+        val id = p.replay("main-roads.gpx", 0L)
+        val r = repo(p.store, adanaSource, adana)
+        val first = assertNotNull(runBlocking { r.driveCard(id, "tr") })
+        val finalM = p.store.drive(id)!!.summary!!.newLengthDm / 10.0
+        assertTrue(finalM > 1.0, "drive has new roads")
+        // The card/summary numbers are the stored final value, never a fraction of it.
+        assertEquals(finalM, first.newLengthM)
+        assertEquals(finalM, first.heroMeters)
+        // A later drive must not change an earlier drive's card (first-drive attribution is stable).
+        p.replay("residential.gpx", 86_400_000L)
+        val again = assertNotNull(runBlocking { r.driveCard(id, "tr") })
+        assertEquals(finalM, again.newLengthM)
+    }
+
+    @Test
+    fun heroMetersFallsBackToDistanceWhenNoNewRoad() {
+        fun card(newM: Double) = DriveCardData(1, 0, 1, 5_000.0, 1, null, newM, emptyList(), null)
+        assertEquals(5_000.0, card(0.4).heroMeters)
+        assertEquals(1_234.5, card(1_234.5).heroMeters)
     }
 
     @Test

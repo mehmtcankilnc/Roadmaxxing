@@ -64,7 +64,7 @@ fun DriveCard(
     format: CardFormat,
     hideSpeed: Boolean,
     modifier: Modifier = Modifier,
-    /** 0..1 share of the route drawn (on-screen preview animation); 1f is the final card, as exported. */
+    /** 0..1 share of the route drawn (on-screen preview animation); 1f is the final card, as exported. The hero number counts up with it. */
     routeProgress: Float = 1f,
 ) {
     val story = format == CardFormat.Story
@@ -72,9 +72,9 @@ fun DriveCard(
     val unit = rememberDistanceUnit()
     val unitLabel = distanceUnitLabel(unit)
     val speedLabel = speedUnitLabel(unit)
-    val hasNew = data.newLengthM >= 1.0
-    val heroMeters = if (hasNew) data.newLengthM else data.distanceM
-    val heroValue = distanceText(if (routeProgress >= 1f) heroMeters else heroMeters * routeProgress.coerceIn(0f, 1f), unit, sep)
+    val hasNew = data.hasNewRoads
+    // Counts up with the route draw-on and always ends on the final heroMeters; PNG export uses 1f.
+    val heroValue = distanceText(if (routeProgress >= 1f) data.heroMeters else data.heroMeters * routeProgress.coerceIn(0f, 1f), unit, sep)
     val heroLabel = stringResource(if (hasNew) Res.string.card_label_new_road else Res.string.card_label_driven, unitLabel)
 
     val minutes = (data.durationMs / 60_000.0).roundToLong()
@@ -86,9 +86,7 @@ fun DriveCard(
     val distanceStat = StatItem("${distanceText(data.distanceM, unit, sep)} $unitLabel", stringResource(Res.string.card_stat_distance))
     val durationStat = StatItem(duration, stringResource(Res.string.card_stat_duration))
     val speedStat = if (hideSpeed) null else data.avgSpeedMps?.let { avg ->
-        val a = speedIn(avg, unit).roundToLong().toString()
-        val m = data.maxSpeedMps?.let { speedIn(it, unit).roundToLong().toString() }
-        StatItem(if (m != null) "$a / $m" else a, stringResource(Res.string.card_stat_speed, speedLabel))
+        StatItem(speedIn(avg, unit).roundToLong().toString(), stringResource(Res.string.card_stat_speed, speedLabel))
     }
     val regionStat = data.regionName?.takeIf { it.isNotBlank() }?.let { StatItem(it, stringResource(Res.string.card_stat_region)) }
     // Max three supporting stats; the hero already shows the distance when there is no new road.

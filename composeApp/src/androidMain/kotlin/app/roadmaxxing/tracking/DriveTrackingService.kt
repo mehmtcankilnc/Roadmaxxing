@@ -24,6 +24,7 @@ import app.roadmaxxing.resources.notification_processing_title
 import app.roadmaxxing.resources.notification_recording_text
 import app.roadmaxxing.resources.notification_recording_title
 import app.roadmaxxing.shared.drive.ActivityType
+import app.roadmaxxing.shared.drive.FixIntervalPolicy
 import app.roadmaxxing.shared.drive.RecorderUpdate
 import app.roadmaxxing.shared.drive.TrackingStatus
 import app.roadmaxxing.shared.model.TracePoint
@@ -66,6 +67,10 @@ class DriveTrackingService : Service() {
     private var minuteFixes = 0
     private var lastFixElapsedMs = 0L
     private var gapLogged = false
+
+    // Adaptive GPS interval: 1 s normally, 2 s on a steady highway run (see FixIntervalPolicy).
+    private val intervalPolicy = FixIntervalPolicy()
+    private var requestedIntervalMs = FixIntervalPolicy().fastIntervalMs
 
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -150,18 +155,43 @@ class DriveTrackingService : Service() {
     @SuppressLint("MissingPermission")
     private fun startUpdates() {
         if (updatesOn) return
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, FIX_INTERVAL_MS)
-            .setMinUpdateIntervalMillis(FIX_INTERVAL_MS)
+        if (requestUpdates(requestedIntervalMs)) {
+            updatesOn = true
+            Log.i(TAG, "high-accuracy updates ON (${requestedIntervalMs} ms)")
+            TrackingLog.log("gps updates on (${requestedIntervalMs / 1000}s)")
+        }
+    }
+
+    /** (Re)requests updates at [intervalMs]; re-requesting with the same callback replaces the running request. */
+    @SuppressLint("MissingPermission")
+    private fun requestUpdates(intervalMs: Long): Boolean {
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs)
+            .setMinUpdateIntervalMillis(intervalMs)
             .setWaitForAccurateLocation(false)
             .build()
-        try {
+        return try {
             fused.requestLocationUpdates(request, callback, looperThread.looper)
-            updatesOn = true
-            Log.i(TAG, "high-accuracy updates ON (1 s)")
-            TrackingLog.log("gps updates on")
+            true
         } catch (e: SecurityException) {
             Log.e(TAG, "no location permission", e)
+            TrackingLog.log("no location permission: cannot start gps")
             engine.scope.launch { finishDrive() }
+            false
+        }
+    }
+
+    /** Feeds the policy and re-requests updates only when the wanted interval changed. */
+    private fun adaptInterval(loc: Location, previous: Location?) {
+        if (!updatesOn || !engine.recorder.isRecording) return
+        val bearing = when {
+            loc.hasBearing() -> loc.bearing.toDouble()
+            previous != null && loc.distanceTo(previous) > MIN_DERIVED_BEARING_M -> previous.bearingTo(loc).toDouble().let { (it + 360.0) % 360.0 }
+            else -> null
+        }
+        val wanted = intervalPolicy.onFix(loc.time, if (loc.hasSpeed()) loc.speed.toDouble() else null, bearing)
+        if (wanted != requestedIntervalMs && requestUpdates(wanted)) {
+            requestedIntervalMs = wanted
+            TrackingLog.log("gps interval -> ${wanted / 1000}s")
         }
     }
 
@@ -169,6 +199,8 @@ class DriveTrackingService : Service() {
         if (!updatesOn) return
         fused.removeLocationUpdates(callback)
         updatesOn = false
+        intervalPolicy.reset()
+        requestedIntervalMs = intervalPolicy.fastIntervalMs
         Log.i(TAG, "high-accuracy updates OFF")
         TrackingLog.log("gps updates off")
     }
@@ -199,7 +231,11 @@ class DriveTrackingService : Service() {
 
     private fun onFix(loc: Location) {
         if (finishing || engine.discarding) return
+        val previous = lastFix
         lastFix = loc
+        if (previous == null && engine.recorder.isRecording) {
+            TrackingLog.log("first fix: hasSpeed=${loc.hasSpeed()} hasBearing=${loc.hasBearing()} hasAccuracy=${loc.hasAccuracy()}")
+        }
         logFixStats()
         val point = TracePoint(
             timeMs = loc.time,
@@ -210,6 +246,7 @@ class DriveTrackingService : Service() {
             accuracyM = if (loc.hasAccuracy()) loc.accuracy.toDouble() else null,
         )
         handle(engine.recorder.onLocation(point))
+        adaptInterval(loc, previous)
         if (engine.recorder.isRecording) {
             pointCount++
             if (pointCount % 10 == 0) publishRecording()
@@ -343,7 +380,7 @@ class DriveTrackingService : Service() {
         private const val TAG = "RmxService"
         private const val CHANNEL_ID = "drive_recording"
         private const val NOTIFICATION_ID = 1001
-        private const val FIX_INTERVAL_MS = 1_000L
+        private const val MIN_DERIVED_BEARING_M = 5f
         private const val TICK_MS = 5_000L
         private const val GAP_LOG_S = 30L
 

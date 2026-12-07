@@ -27,7 +27,7 @@ private fun blob(seed: Double, radiusLon: Double, radiusLat: Double): List<GeoPo
 
 internal val sampleDriveNormal = DriveCardData(
     driveId = 1, startMs = 1_763_300_000_000, endMs = 1_763_302_412_000,
-    distanceM = 18_400.0, durationMs = 2_412_000, avgSpeedMps = 22.3, maxSpeedMps = 31.0, newLengthM = 3_420.0,
+    distanceM = 18_400.0, durationMs = 2_412_000, avgSpeedMps = 22.3, newLengthM = 3_420.0,
     route = listOf(
         CardPolyline(wavy(40, LON, LAT, 0.12, 0.020), fresh = false),
         CardPolyline(wavy(30, LON + 0.12, LAT + 0.01, 0.07, 0.015, 1.0), fresh = true),
@@ -38,7 +38,7 @@ internal val sampleDriveNormal = DriveCardData(
 
 internal val sampleDriveEdge = DriveCardData(
     driveId = 2, startMs = 1_763_300_000_000, endMs = 1_763_307_800_000,
-    distanceM = 1_234_567.0, durationMs = 7_800_000, avgSpeedMps = 24.0, maxSpeedMps = 38.0, newLengthM = 0.0,
+    distanceM = 1_234_567.0, durationMs = 7_800_000, avgSpeedMps = 24.0, newLengthM = 0.0,
     route = emptyList(),
     regionName = "Çukurova Üniversitesi Balcalı Kampüs Mahallesi",
 )

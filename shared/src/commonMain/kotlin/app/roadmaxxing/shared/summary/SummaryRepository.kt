@@ -75,7 +75,6 @@ class SummaryRepository(
             distanceM = summary.distanceM,
             durationMs = summary.durationMs,
             avgSpeedMps = speeds.avgMps,
-            maxSpeedMps = speeds.maxMps,
             newLengthM = summary.newLengthDm / 10.0,
             route = route,
             regionName = packProvider.pack.province.localName(languageCode),

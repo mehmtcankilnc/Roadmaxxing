@@ -55,20 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.roadmaxxing.platform.AppPermission
 import app.roadmaxxing.platform.PermissionState
-import app.roadmaxxing.platform.PowerSaveState
-import androidx.compose.runtime.collectAsState
 import app.roadmaxxing.platform.TrackingPlatform
 import app.roadmaxxing.platform.rememberPermissionRequester
 import app.roadmaxxing.platform.rememberPermissionStates
 import app.roadmaxxing.resources.Res
 import app.roadmaxxing.resources.onboarding_allow
-import app.roadmaxxing.resources.powersave_open_settings
-import app.roadmaxxing.resources.onboarding_battery_p3
-import app.roadmaxxing.resources.onboarding_battery_p2
-import app.roadmaxxing.resources.onboarding_battery_p1
-import app.roadmaxxing.resources.onboarding_battery_power_saver_on
-import app.roadmaxxing.resources.onboarding_battery_body
-import app.roadmaxxing.resources.onboarding_battery_title
 import app.roadmaxxing.resources.onboarding_consent_body
 import app.roadmaxxing.resources.onboarding_consent_check_safe
 import app.roadmaxxing.resources.onboarding_consent_check_terms
@@ -76,14 +67,16 @@ import app.roadmaxxing.resources.onboarding_consent_point_phone
 import app.roadmaxxing.resources.onboarding_consent_point_rules
 import app.roadmaxxing.resources.onboarding_consent_title
 import app.roadmaxxing.resources.onboarding_continue
-import app.roadmaxxing.resources.onboarding_done_body
+import app.roadmaxxing.resources.onboarding_done_body_manual
+import app.roadmaxxing.resources.onboarding_done_auto_hint
+import app.roadmaxxing.resources.onboarding_perm_location_note
 import app.roadmaxxing.resources.onboarding_done_button
 import app.roadmaxxing.resources.onboarding_done_skipped
 import app.roadmaxxing.resources.onboarding_done_title
 import app.roadmaxxing.resources.onboarding_get_started
 import app.roadmaxxing.resources.onboarding_intro1_body
 import app.roadmaxxing.resources.onboarding_intro1_title
-import app.roadmaxxing.resources.onboarding_intro2_body
+import app.roadmaxxing.resources.onboarding_intro2_body_manual
 import app.roadmaxxing.resources.onboarding_intro2_title
 import app.roadmaxxing.resources.onboarding_not_now
 import app.roadmaxxing.resources.onboarding_open_settings
@@ -123,12 +116,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Order in which permission cards are shown. */
+/**
+ * Permission cards shown in onboarding: only location while in use. Background location, motion activity and
+ * notifications are asked later (see ui/permissions), after the first drive.
+ */
 private val PermissionOrder = listOf(
     AppPermission.Location,
-    AppPermission.BackgroundLocation,
-    AppPermission.ActivityRecognition,
-    AppPermission.Notifications,
 )
 
 private val MediumColumnWidth = 560.dp
@@ -137,8 +130,8 @@ private val ExpandedContentWidth = 480.dp
 /** Below this window height the layout drops the picture and scrolls everything, actions included. */
 private val TightHeight = 560.dp
 
-/** Total dots in the progress indicator: two intro screens, consent, permissions, battery, done. */
-private const val STEP_COUNT = 6
+/** Total dots in the progress indicator: two intro screens, consent, permissions, done. */
+private const val STEP_COUNT = 5
 
 /** Onboarding: value intro, safe-driving consent, permission cards, done. Navigation lives in the ViewModel state. */
 @Composable
@@ -173,7 +166,7 @@ fun OnboardingFlow(viewModel: OnboardingViewModel = koinViewModel()) {
                     actions = { PrimaryButton(stringResource(Res.string.onboarding_get_started)) { onIntent(OnboardingIntent.Next) } },
                 ) {
                     StepTitle(stringResource(Res.string.onboarding_intro2_title))
-                    StepBody(stringResource(Res.string.onboarding_intro2_body))
+                    StepBody(stringResource(Res.string.onboarding_intro2_body_manual))
                 }
                 OnboardingStep.Consent -> StepLayout(
                     screenClass, step.ordinal, showIllustration = false, illustration = illustration,
@@ -184,13 +177,13 @@ fun OnboardingFlow(viewModel: OnboardingViewModel = koinViewModel()) {
                     },
                 ) { ConsentContent(state, onIntent) }
                 OnboardingStep.Permissions -> PermissionsStep(screenClass, illustration, state, onIntent)
-                OnboardingStep.Battery -> BatteryStep(screenClass, illustration, onIntent)
                 OnboardingStep.Done -> StepLayout(
                     screenClass, step.ordinal, showIllustration = false, illustration = illustration,
                     actions = { PrimaryButton(stringResource(Res.string.onboarding_done_button)) { onIntent(OnboardingIntent.Finish) } },
                 ) {
                     StepTitle(stringResource(Res.string.onboarding_done_title))
-                    StepBody(stringResource(Res.string.onboarding_done_body))
+                    StepBody(stringResource(Res.string.onboarding_done_body_manual))
+                    StepBody(stringResource(Res.string.onboarding_done_auto_hint))
                     if (state.skippedPermissions.isNotEmpty()) {
                         StepBody(stringResource(Res.string.onboarding_done_skipped))
                     }
@@ -504,11 +497,13 @@ private fun PermissionsStep(
             },
         ) {
             IconTile(permission)
-            Text(
-                stringResource(Res.string.onboarding_perm_counter, PermissionOrder.indexOf(permission) + 1, PermissionOrder.size),
-                style = MaterialTheme.typography.labelLarge,
-                color = RoadmaxxingTheme.extraColors.textSecondary,
-            )
+            if (PermissionOrder.size > 1) {
+                Text(
+                    stringResource(Res.string.onboarding_perm_counter, PermissionOrder.indexOf(permission) + 1, PermissionOrder.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = RoadmaxxingTheme.extraColors.textSecondary,
+                )
+            }
             StepTitle(text.title)
             text.body.forEach { StepBody(it) }
             if (blocked) StepBody(stringResource(Res.string.onboarding_perm_blocked_body))
@@ -555,7 +550,10 @@ private fun permissionTexts(permission: AppPermission, state: PermissionState): 
         } else {
             PermissionTexts(
                 stringResource(Res.string.onboarding_perm_location_title),
-                listOf(stringResource(Res.string.onboarding_perm_location_body)),
+                listOf(
+                    stringResource(Res.string.onboarding_perm_location_body),
+                    stringResource(Res.string.onboarding_perm_location_note),
+                ),
                 locationPoints(),
             )
         }
@@ -596,46 +594,3 @@ private fun locationPoints(): List<String> = listOf(
     stringResource(Res.string.onboarding_perm_location_p2),
     stringResource(Res.string.onboarding_perm_location_p3),
 )
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Battery
-// ---------------------------------------------------------------------------------------------------------------------
-
-/** Optional step: explains background restrictions and opens battery settings. Never blocks finishing onboarding. */
-@Composable
-private fun BatteryStep(
-    screenClass: ScreenClass,
-    illustration: @Composable (Modifier) -> Unit,
-    onIntent: (OnboardingIntent) -> Unit,
-) {
-    val platform = koinInject<TrackingPlatform>()
-    val powerSave by platform.powerSaveState.collectAsState()
-    StepLayout(
-        screenClass, OnboardingStep.Battery.ordinal, showIllustration = false, illustration = illustration,
-        actions = {
-            PrimaryButton(stringResource(Res.string.powersave_open_settings)) { platform.openBatterySettings() }
-            SecondaryButton(stringResource(Res.string.onboarding_continue)) { onIntent(OnboardingIntent.Next) }
-        },
-    ) {
-        StepTitle(stringResource(Res.string.onboarding_battery_title))
-        StepBody(stringResource(Res.string.onboarding_battery_body))
-        if (powerSave != PowerSaveState.Off) {
-            Text(
-                stringResource(Res.string.onboarding_battery_power_saver_on),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = RoadmaxxingTheme.extraColors.surfaceRaised,
-        ) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Bullet(stringResource(Res.string.onboarding_battery_p1))
-                Bullet(stringResource(Res.string.onboarding_battery_p2))
-                Bullet(stringResource(Res.string.onboarding_battery_p3))
-            }
-        }
-    }
-}

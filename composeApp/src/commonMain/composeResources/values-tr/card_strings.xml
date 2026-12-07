@@ -8,7 +8,7 @@
     <string name="card_zero_new">Tanıdık yollar, keyifli sürüş</string>
     <string name="card_stat_distance">Mesafe</string>
     <string name="card_stat_duration">Süre</string>
-    <string name="card_stat_speed">Ort. / maks. %1$s</string>
+    <string name="card_stat_speed">Ort. %1$s</string>
     <string name="card_stat_region">Bölge</string>
     <string name="card_duration_hm">%1$s sa %2$s dk</string>
     <string name="card_duration_m">%1$s dk</string>

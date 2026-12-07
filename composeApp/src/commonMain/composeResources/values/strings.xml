@@ -55,7 +55,6 @@
     <string name="summary_distance">Distance</string>
     <string name="summary_duration">Duration</string>
     <string name="summary_avg_speed">Average speed</string>
-    <string name="summary_max_speed">Top speed</string>
     <string name="summary_new_roads">New roads</string>
     <string name="summary_region">Region</string>
     <string name="summary_value_unit">%1$s %2$s</string>
@@ -96,4 +95,30 @@
     <string name="onboarding_battery_p3">You can skip this and change it later in Profile.</string>
     <!-- package A -->
     <string name="notification_battery_saver_warning">Battery saver is on — the drive may be recorded with gaps.</string>
+    <!-- stage P: package A -->
+    <string name="autorec_disclosure_title">Record every drive automatically?</string>
+    <string name="autorec_disclosure_what">Roadmaxxing collects location data in the background and uses your motion activity to detect when you start driving and record your drives automatically, even when the app is closed or not in use.</string>
+    <string name="autorec_disclosure_why">This is how the roads you drive turn green on your map without you pressing Start recording.</string>
+    <string name="autorec_disclosure_privacy">Your location is not used for ads. You can turn this off any time in your phone's settings.</string>
+    <string name="autorec_turn_on">Turn on</string>
+    <string name="autorec_not_now">Not now</string>
+    <string name="autorec_notif_title">Get a note when a drive is saved?</string>
+    <string name="autorec_notif_body">Roadmaxxing can send a short notification when your drive has been saved and your map is updated.</string>
+    <string name="autorec_blocked_title">Allow it in Settings</string>
+    <string name="autorec_blocked_background">Open the app's settings and set Location to \"Allow all the time\" (\"Always\" on iPhone).</string>
+    <string name="autorec_blocked_activity">Open the app's settings and allow Physical activity (Motion &amp; Fitness on iPhone).</string>
+    <string name="autorec_card_title">Automatic recording is off</string>
+    <string name="autorec_card_body">Turn it on to record drives without pressing Start recording. The Start recording button keeps working either way.</string>
+    <string name="autorec_card_dismiss">Hide for a week</string>
+    <string name="autorec_profile_title">Automatic recording</string>
+    <string name="autorec_profile_on">On. Drives are recorded automatically, even when the app is closed.</string>
+    <string name="autorec_profile_off">Off. Use the Start recording button on the map, or turn automatic recording on.</string>
+    <string name="record_start">Start recording</string>
+    <string name="record_stop">Stop recording</string>
+    <string name="record_hint">Start recording before you set off. Drive safely.</string>
+    <string name="invite_body_manual">Tap Start recording before you set off. The roads you drive turn green after the drive. Drive safely.</string>
+    <string name="onboarding_intro2_body_manual">Tap Start recording before you drive and your drive is matched to roads right on your phone. Then you get a percentage you can share. You can turn on automatic recording later.</string>
+    <string name="onboarding_perm_location_note">With location allowed you can record drives with the Start recording button right away. Automatic recording can be turned on later.</string>
+    <string name="onboarding_done_body_manual">Tap Start recording on the map before you set off and watch your map turn green. Drive safely.</string>
+    <string name="onboarding_done_auto_hint">Want drives recorded automatically? We will offer it after your first drive.</string>
 </resources>

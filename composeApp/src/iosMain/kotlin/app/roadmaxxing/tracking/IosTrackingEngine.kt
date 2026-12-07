@@ -372,8 +372,10 @@ class IosTrackingEngine(
             // Requires UIBackgroundModes "location" in Info.plist (present); shows the blue status-bar pill.
             driveManager.allowsBackgroundLocationUpdates = true
             driveManager.showsBackgroundLocationIndicator = true
+            // Manual recording started in the foreground works with "While Using" alone (background updates stay
+            // allowed for a session started while the app was visible); only auto-start needs "Always".
             driveManager.startUpdatingLocation()
-            println("$TAG high-accuracy updates ON")
+            println("$TAG high-accuracy updates ON (always=${driveManager.authorizationStatus == kCLAuthorizationStatusAuthorizedAlways})")
         }
     }
 

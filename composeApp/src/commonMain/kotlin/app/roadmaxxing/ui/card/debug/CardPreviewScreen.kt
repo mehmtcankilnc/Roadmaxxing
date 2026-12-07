@@ -55,7 +55,7 @@ private fun CardPreviewContent(onClose: () -> Unit) {
     val renderer = rememberCardRenderer()
     val writer = rememberCardPngWriter()
     val scope = rememberCoroutineScope()
-    var hideSpeed by remember { mutableStateOf(false) }
+    var hideSpeed by remember { mutableStateOf(true) }
     var status by remember { mutableStateOf("") }
 
     Column(
